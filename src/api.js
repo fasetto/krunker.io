@@ -17,10 +17,14 @@ class Api
 
     disconnect()
     {
-        if (!this.socket || this.socket.readyState !== 1)
+        if (!this.socket)
             return;
 
-        this.socket.close();
+        if (this.socket.readyState === 1)
+            this.socket.close();
+        else if (this.socket.readyState === 0)
+            this.socket.terminate();
+
         this.socket = undefined;
     }
 }

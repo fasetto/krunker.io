@@ -26,6 +26,12 @@ class Krunker extends Api
 
         return new Promise((resolve, reject) =>
         {
+            const timeout = setTimeout(() =>
+            {
+                this.disconnect();
+                reject(new Error("timed out"));
+            }, 5000);
+
             this.socket.onopen = () =>
             {
                 const data = encode(['r', 'profile', username, "000000", null]);
@@ -34,12 +40,22 @@ class Krunker extends Api
 
             this.socket.onerror = (e) =>
             {
-                this.socket.terminate();
+                clearTimeout(timeout);
+                if (this.socket)
+                    this.socket.terminate();
                 return reject(e);
+            }
+
+            this.socket.onclose = () =>
+            {
+                clearTimeout(timeout);
+                return reject(new Error("timed out"));
             }
 
             this.socket.onmessage = buff =>
             {
+                clearTimeout(timeout);
+
                 const data = decode(new Uint8Array(buff.data))[3];
                 this.disconnect();
 
@@ -108,14 +124,36 @@ class Krunker extends Api
 
         return new Promise((resolve, reject) =>
         {
+            const timeout = setTimeout(() =>
+            {
+                this.disconnect();
+                reject(new Error("timed out"));
+            }, 5000);
+
             this.socket.onopen = () =>
             {
                 const data = encode(['r', 'leaders', orderby, null, null]);
                 this.socket.send(data.buffer);
             }
 
+            this.socket.onerror = (e) =>
+            {
+                clearTimeout(timeout);
+                if (this.socket)
+                    this.socket.terminate();
+                return reject(e);
+            }
+
+            this.socket.onclose = () =>
+            {
+                clearTimeout(timeout);
+                return reject(new Error("timed out"));
+            }
+
             this.socket.onmessage = buff =>
             {
+                clearTimeout(timeout);
+
                 const data = decode(new Uint8Array(buff.data))[3];
                 this.disconnect();
 
@@ -133,10 +171,30 @@ class Krunker extends Api
 
         return new Promise((resolve, reject) =>
         {
+            const timeout = setTimeout(() =>
+            {
+                this.disconnect();
+                reject(new Error("timed out"));
+            }, 5000);
+
             this.socket.onopen = () =>
             {
                 const data = encode(['r', 'clan', clanName, null, null]);
                 this.socket.send(data.buffer);
+            }
+
+            this.socket.onerror = (e) =>
+            {
+                clearTimeout(timeout);
+                if (this.socket)
+                    this.socket.terminate();
+                return reject(e);
+            }
+
+            this.socket.onclose = () =>
+            {
+                clearTimeout(timeout);
+                return reject(new Error("timed out"));
             }
 
             this.socket.onmessage = buff =>
@@ -146,6 +204,7 @@ class Krunker extends Api
                 // This is needed because for some reason getting the clan takes a long time
                 // And there are these `['pi']` packets that come before the one we want with all the data. This will ignore those "pi" packets.
                 if (data.length > 1) {
+                    clearTimeout(timeout);
                     this.disconnect();
                     data = data[3];
 
@@ -164,8 +223,14 @@ class Krunker extends Api
     {
         return new Promise((resolve, reject) =>
         {
-            request(`https://matchmaker.krunker.io/game-info?game=${gameId}`, (err, res, body) =>
+            request({
+                url: `https://matchmaker.krunker.io/game-info?game=${gameId}`,
+                timeout: 5000
+            }, (err, res, body) =>
             {
+                if (err)
+                    return reject(new Error("timed out"));
+
                 const json = JSON.parse(body);
 
                 if (!json.region)
